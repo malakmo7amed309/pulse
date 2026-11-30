@@ -1,90 +1,49 @@
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Filters, PlanFilter } from '../types'
-import { clampRange, isValidIso, PRESETS, presetRange } from '../lib/date'
-import { PLANS } from '../data/metrics'
+import { useProfile } from '../context/ProfileContext'
+import { addDays, dataEnd, dataStart, dayDiff, parse, prevRange, type Range } from '../lib/metrics'
 
-export type PresetId = (typeof PRESETS)[number]['id'] | 'custom'
-const DEFAULT_PRESET: PresetId = '30d'
-const STORE = 'pulse:filters'
-
-/** Filters live in the URL, so any view can be shared or bookmarked. */
-export function parseFilters(params: URLSearchParams): { filters: Filters; preset: PresetId } {
-  const planParam = params.get('plan')
-  const plan: PlanFilter = PLANS.find((p) => p === planParam) ?? 'All'
-  const from = params.get('from')
-  const to = params.get('to')
-  if (isValidIso(from) && isValidIso(to)) {
-    return { filters: { ...clampRange({ from, to }), plan }, preset: 'custom' }
-  }
-  const preset = PRESETS.find((p) => p.id === params.get('range')) ?? PRESETS.find((p) => p.id === DEFAULT_PRESET)!
-  return { filters: { ...presetRange(preset.days), plan }, preset: preset.id }
-}
-
-/** The query string the sidebar appends so filters follow you between pages. */
-export function savedFilterSearch(): string {
-  try {
-    return sessionStorage.getItem(STORE) ?? ''
-  } catch {
-    return ''
-  }
-}
+export type Preset = '7d' | '30d' | '90d' | '1y' | 'all' | 'custom'
 
 export function useFilters() {
-  const [params, setParams] = useSearchParams()
-  const hasFilters = params.has('range') || params.has('from') || params.has('plan')
-  // Arriving without filters (a sidebar click) restores the last ones used.
-  const effective = useMemo(() => {
-    if (hasFilters) return params
-    return new URLSearchParams(savedFilterSearch())
-  }, [hasFilters, params])
-  const { filters, preset } = useMemo(() => parseFilters(effective), [effective])
+  const p = useProfile()
+  const [sp, setSp] = useSearchParams()
+  const end = dataEnd(p), start = dataStart(p)
+  const hasYear = !!p.calendar
+  const presets: { id: Preset; label: string }[] = [
+    { id: '7d', label: '7 days' }, { id: '30d', label: '30 days' }, { id: '90d', label: '90 days' },
+    ...(hasYear ? [{ id: '1y' as Preset, label: '1 year' }] : []),
+    { id: 'all', label: 'All data' },
+  ]
+  const from = sp.get('from'), to = sp.get('to')
+  const valid = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(+parse(s))
+  const custom = valid(from) && valid(to) && from! <= to!
+  const raw = (sp.get('range') ?? '30d') as Preset
+  const preset: Preset = custom ? 'custom' : presets.some((x) => x.id === raw) ? raw : '30d'
 
-  const commit = useCallback(
-    (next: URLSearchParams) => {
-      try {
-        sessionStorage.setItem(STORE, next.toString())
-      } catch {
-        /* storage can be unavailable in private mode; the URL still works */
-      }
-      setParams(next, { replace: true })
-    },
-    [setParams],
-  )
+  const range: Range = useMemo(() => {
+    if (preset === 'custom') return { from: from! < start ? start : from!, to: to! > end ? end : to! }
+    if (preset === 'all') return { from: start, to: end }
+    const n = preset === '7d' ? 7 : preset === '30d' ? 30 : preset === '90d' ? 90 : 365
+    const f = addDays(end, -(n - 1))
+    return { from: f < start ? start : f, to: end }
+  }, [preset, from, to, start, end])
 
-  const setPreset = useCallback(
-    (id: Exclude<PresetId, 'custom'>) => {
-      const next = new URLSearchParams(effective)
-      next.delete('from')
-      next.delete('to')
-      next.set('range', id)
-      commit(next)
-    },
-    [effective, commit],
-  )
+  const prev = useMemo(() => {
+    if (preset === 'all') return null
+    const r = prevRange(range)
+    return r.from >= start ? r : null
+  }, [range, preset, start])
 
-  const setCustom = useCallback(
-    (from: string, to: string) => {
-      if (!isValidIso(from) || !isValidIso(to)) return
-      const next = new URLSearchParams(effective)
-      const r = clampRange({ from, to })
-      next.delete('range')
-      next.set('from', r.from)
-      next.set('to', r.to)
-      commit(next)
-    },
-    [effective, commit],
-  )
+  const lang = sp.get('lang') ?? ''
+  const set = useCallback((patch: Record<string, string | null>) => {
+    setSp((old) => { const n = new URLSearchParams(old); Object.entries(patch).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k))); return n }, { replace: true })
+  }, [setSp])
 
-  const setPlan = useCallback(
-    (plan: PlanFilter) => {
-      const next = new URLSearchParams(effective)
-      if (plan === 'All') next.delete('plan')
-      else next.set('plan', plan)
-      commit(next)
-    },
-    [effective, commit],
-  )
-
-  return { filters, preset, setPreset, setCustom, setPlan }
+  return {
+    range, prev, preset, presets, lang, start, end, days: dayDiff(range.from, range.to) + 1,
+    setPreset: (id: Preset) => set({ range: id, from: null, to: null }),
+    setCustom: (f: string, t: string) => set({ from: f, to: t, range: null }),
+    setLang: (l: string) => set({ lang: l || null }),
+  }
 }

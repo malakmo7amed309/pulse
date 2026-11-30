@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pulse - SaaS analytics dashboard</title>
-    <meta name="description" content="A SaaS analytics dashboard built with React, TypeScript, Tailwind and Recharts. Date range and plan filters drive every chart, with a searchable, sortable customer table, dark mode and loading, empty and error states." />
-    <meta property="og:title" content="Pulse - SaaS analytics dashboard" />
-    <meta property="og:description" content="Revenue, users and churn for a fictional SaaS company. Filters drive every chart and table." />
+    <title>Pulse for GitHub - your GitHub activity dashboard</title>
+    <meta name="description" content="A GitHub activity dashboard: contributions, languages, streaks, repo health and a shareable card. Works on any public username." />
+    <meta property="og:title" content="Pulse for GitHub" />
+    <meta property="og:description" content="Contributions, languages, streaks, repo health and a shareable card for any public GitHub username." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://malakmo7amed309.github.io/pulse/" />
     <meta property="og:image" content="https://malakmo7amed309.github.io/pulse/og-image.png" />
@@ -18,7 +18,7 @@
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       try {
-        var t = localStorage.getItem('pulse:theme');
+        var t = localStorage.getItem('pulsegh:theme');
         var dark = t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
         if (dark) document.documentElement.classList.add('dark');
       } catch (e) {}
@@ -29,3 +29,4 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+

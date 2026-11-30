@@ -6,5 +6,5 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: '/pulse/',
   plugins: [react(), tailwindcss()],
-  build: { outDir: 'docs', emptyOutDir: false, chunkSizeWarningLimit: 900 },
+  build: { outDir: 'docs', emptyOutDir: false, chunkSizeWarningLimit: 1100 },
 })

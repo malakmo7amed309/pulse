@@ -1,25 +1,30 @@
-# Pulse
+# Pulse for GitHub
 
-A SaaS analytics dashboard. Pick a date range and the KPIs, charts and tables all update. Search, sort and page through 248 customers. Every view lives in the URL, so it can be shared.
+A GitHub activity dashboard. Type any public GitHub username and get contributions, languages, streaks, repository health and a share card you can download as a PNG. It reads the public GitHub API from your browser. There is no server.
 
 **Live demo:** https://malakmo7amed309.github.io/pulse/
 
-![Pulse overview](docs/screenshot.png)
+![Pulse for GitHub overview](docs/screenshot.png)
 
-![Customer details](docs/screenshot-customer.png)
+![Repository details](docs/screenshot-repos.png)
 
 ## Features
 
-- Sidebar layout with a mobile drawer, light and dark mode (follows the system, saved in the browser)
-- Date range filter (presets or custom dates) and plan filter. KPIs compare with the previous period
-- Charts react to the filters: revenue trend, signups by channel, revenue by plan. Data is grouped by day, week or month depending on the range
-- Customers table with search, plan and status filters, sortable columns, pagination, and CSV export of the filtered list
-- Customer details drawer: plan, MRR, annual value, activity timeline, copy email, and private notes saved in the browser
-- Command palette (Ctrl or Cmd + K): jump to a page, switch theme, or find a customer
-- Notifications panel with unread count and mark as read, remembered between visits
-- Settings: editable profile (validated, shown in the top bar), email notification switches, and a reset for all saved data
-- Loading skeletons, empty states and error states with retry. Settings has a slider for response delay and a switch that makes the API fail, so you can see each state
-- Filters and table state are kept in the URL (`range`, `from`, `to`, `plan`, `q`, `sort`, `dir`, `page`)
+- Works on any public username. Two saved snapshots (gaearon and malakmo7amed309) are included so the demo opens instantly and works offline from the API limit. They are marked with a banner
+- Overview: public events, active days, repos pushed to, stars. Changes versus the previous period are shown only when that earlier period is inside the data GitHub returns
+- Date range filter (7, 30, 90 days, all data, or custom dates) and a language filter. Every chart and number follows them, and they live in the URL
+- Repositories: search, language filter, sortable columns, health score, details drawer and CSV export
+- Activity: feed grouped by day with event type chips
+- Insights: longest and current streak, busiest weekdays and hours, and a repository health checklist (description, topics, demo link, license, freshness)
+- Share card: a 1200 x 630 PNG drawn in the browser (light or dark), with Download PNG
+- Light and dark mode, command palette (Ctrl or Cmd + K), loading, empty and error states, responsive down to 360 px
+
+## What the data can and cannot do
+
+- Without a token GitHub only returns public events from about the last 90 days (300 events at most). The app says so on the page
+- Stars are summed over the repositories loaded (up to 300). The health score is a simple checklist made for this app, not a GitHub metric
+- Anonymous requests are limited by GitHub to 60 per hour. If that runs out, the app shows an error with a retry
+- Settings can take an optional personal access token, kept in sessionStorage only and sent only to api.github.com. It is a pasted token, not "Sign in with GitHub", because real sign-in needs a server
 
 ## Tech and structure
 
@@ -27,21 +32,13 @@ React 19, TypeScript (strict), Tailwind CSS 4, Recharts, React Router (HashRoute
 
 ```
 src/
-  types.ts          shared types
-  data/             seeded mock data and a fake async API
-  lib/              pure functions: dates, formatting, analytics
-  hooks/            useAsync (race-safe), useFilters, useCustomerQuery
-  context/          theme and demo settings
-  components/       ui, layout, charts
-  pages/            Overview, Revenue, Customers, Settings
+  lib/          GitHub API client, types, pure metric functions
+  hooks/        useFilters (range and language in the URL)
+  context/      theme and loaded profile
+  components/   ui, layout, charts
+  pages/        Landing, Overview, Repos, Activity, Insights, Card, Settings
+  sample/       saved API snapshots for the demo profiles
 ```
-
-Design choices worth explaining:
-
-- **Fake API with latency**: pages fetch through `useAsync`, so loading and error states are real code paths. `useAsync` ignores out-of-date responses when filters change quickly.
-- **URL as state**: filters are read from and written to the query string, so reload and share links work.
-- **Pure analytics functions**: `lib/analytics.ts` has no React in it, which keeps the numbers easy to reason about.
-- **Seeded data**: the same numbers on every load, so the demo is predictable.
 
 ## Run it
 
@@ -50,3 +47,7 @@ npm install
 npm run dev
 npm run build   # type-checks, then builds to docs/
 ```
+
+## License
+
+MIT

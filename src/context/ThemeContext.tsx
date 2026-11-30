@@ -18,7 +18,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     try {
-      localStorage.setItem('pulse:theme', theme)
+      localStorage.setItem('pulsegh:theme', theme)
     } catch {
       /* ignore */
     }
