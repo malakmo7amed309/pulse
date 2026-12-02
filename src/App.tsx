@@ -7,6 +7,7 @@ import Repos from './pages/Repos'
 import Activity from './pages/Activity'
 import Insights from './pages/Insights'
 import Compare from './pages/Compare'
+import Report from './pages/Report'
 import CardPage from './pages/Card'
 import Settings from './pages/Settings'
 
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="activity" element={<Activity />} />
             <Route path="insights" element={<Insights />} />
             <Route path="compare" element={<Compare />} />
+            <Route path="report" element={<Report />} />
             <Route path="card" element={<CardPage />} />
             <Route path="settings" element={<Settings />} />
           </Route>

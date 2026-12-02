@@ -52,9 +52,9 @@ export function AppShell() {
     <ProfileProvider login={login} forceSample={sp.get('sample') === '1'}>
       <div className="min-h-screen">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
-        <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-        <div className="lg:pl-64">
-          <Topbar onMenu={() => setMenuOpen(true)} onSearch={() => setSearchOpen(true)} />
+        <div className="print:hidden"><Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} /></div>
+        <div className="lg:pl-64 print:pl-0">
+          <div className="print:hidden"><Topbar onMenu={() => setMenuOpen(true)} onSearch={() => setSearchOpen(true)} /></div>
           <main id="main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6"><Body /></main>
         </div>
         <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />

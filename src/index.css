@@ -24,3 +24,11 @@ body { @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text
 }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 .recharts-wrapper:focus, .recharts-surface:focus { outline: none; }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  .no-print { display: none !important; }
+  .report-sheet { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  main { padding: 0 !important; max-width: none !important; }
+}
