@@ -94,6 +94,21 @@ export function health(repos: Repo[]): Health[] {
   })
 }
 
+export type Warn = { repo: Repo; reasons: string[] }
+/** Plain reasons a visitor would notice. No score: each entry says what is wrong in words. */
+export function warnings(repos: Repo[]): Warn[] {
+  const now = Date.now()
+  return repos.filter((r) => !r.fork && !r.archived).map((repo) => {
+    const reasons: string[] = []
+    const days = (now - +new Date(repo.pushed_at)) / DAY
+    if (!repo.description) reasons.push('No description')
+    if (!repo.license) reasons.push('No license')
+    if (days > 365) reasons.push('Not pushed in over a year')
+    else if (repo.stargazers_count === 0 && days < 30) reasons.push('No stars yet, pushed recently')
+    return { repo, reasons }
+  }).filter((w) => w.reasons.length > 0)
+}
+
 export const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n))
 export const ago = (iso: string) => {
   const s = (Date.now() - +new Date(iso)) / 1000

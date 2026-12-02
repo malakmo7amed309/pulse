@@ -99,6 +99,22 @@ export async function loadProfile(login: string, forceSample = false): Promise<P
   }
 }
 
+const readmeCache = new Map<string, boolean>()
+
+/** One request per repository, so it is only used for the short list on Insights, never for a whole account. */
+export async function hasReadme(fullName: string, token: string | null): Promise<boolean> {
+  const hit = readmeCache.get(fullName)
+  if (hit !== undefined) return hit
+  try {
+    await gh<unknown>(`/repos/${fullName}/readme`, token)
+    readmeCache.set(fullName, true)
+    return true
+  } catch (e) {
+    if (e instanceof ApiError && e.kind === 'notfound') { readmeCache.set(fullName, false); return false }
+    return true // rate limit or network: say nothing rather than invent a missing README
+  }
+}
+
 export async function whoAmI(token: string): Promise<string> {
   const u = await gh<User>('/user', token)
   return u.login

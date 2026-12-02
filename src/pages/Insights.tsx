@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { PageHeader } from '../components/layout/PageHeader'
 import { FilterBar } from '../components/layout/FilterBar'
@@ -7,7 +8,9 @@ import { EmptyState } from '../components/ui/StateViews'
 import { useChartColors } from '../components/charts/theme'
 import { useProfile } from '../context/ProfileContext'
 import { useFilters } from '../hooks/useFilters'
-import { active, eventsIn, health, hourCounts, series, streaks, weekdayCounts } from '../lib/metrics'
+import { active, ago, eventsIn, hourCounts, series, streaks, warnings, weekdayCounts } from '../lib/metrics'
+import { getToken, hasReadme } from '../lib/api'
+import type { Repo } from '../lib/types'
 
 export default function Insights() {
   const p = useProfile()
@@ -18,12 +21,7 @@ export default function Insights() {
   const evs = eventsIn(p.events, f.range)
   const wd = weekdayCounts(evs), hr = hourCounts(evs)
   const bestDay = [...wd].sort((a, b) => b.count - a.count)[0], bestHr = [...hr].sort((a, b) => b.count - a.count)[0]
-  const hl = health(p.repos).sort((a, b) => a.score - b.score)
-  const avg = hl.length ? Math.round(hl.reduce((a, h) => a + h.score, 0) / hl.length) : 0
-  const miss = (s: string) => hl.filter((h) => h.issues.includes(s)).length
-  const needs = hl.filter((h) => h.score < 80).slice(0, 8)
   const tip = { contentStyle: { background: c.tooltipBg, border: `1px solid ${c.tooltipBorder}`, borderRadius: 12, color: c.text }, labelStyle: { color: c.text, fontWeight: 600 } }
-  const scoreTone = avg >= 80 ? 'text-emerald-600 dark:text-emerald-400' : avg >= 55 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
   return (
     <>
       <PageHeader title="Insights" subtitle="Streaks, your busiest times, and what a visitor sees first in your repositories." />
@@ -48,17 +46,50 @@ export default function Insights() {
         </div>
       ) : <Card className="mt-6"><EmptyState title="No events in this range" text="Pick a longer range to see your busiest days and hours." /></Card>}
 
-      <Card className="mt-6" title="Repository health" subtitle="Description, topics, demo link, license and freshness. Forks and archived repos are not counted."
-        action={<div className="text-right"><p className={`text-3xl font-semibold tabular-nums ${scoreTone}`}>{avg}</p><p className="text-xs text-slate-500 dark:text-slate-400">average of {hl.length} repos</p></div>}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[['Missing description', miss('No description')], ['Missing topics', miss('No topics')], ['No demo link', miss('No live demo link')], ['No license', miss('No license')]].map(([a, b]) => (
-            <div key={a as string} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-2xl font-semibold tabular-nums">{b as number}</p><p className="text-xs text-slate-500 dark:text-slate-400">{a as string}</p></div>))}
-        </div>
-        {needs.length === 0 ? <p className="mt-4 text-sm text-emerald-700 dark:text-emerald-300">Every repository looks complete.</p> : (
-          <ul className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
-            {needs.map((h) => <li key={h.repo.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm"><a className="font-medium text-brand-700 hover:underline dark:text-brand-100" href={h.repo.html_url} target="_blank" rel="noreferrer">{h.repo.name}</a><span className="text-slate-500 dark:text-slate-400">{h.issues.join(', ')}</span><span className="ml-auto font-semibold tabular-nums">{h.score}</span></li>)}
-          </ul>)}
-      </Card>
+      <WorthFixing repos={p.repos} />
     </>
+  )
+}
+
+/** A short, capped list with plain reasons. No score, and no request per repository beyond the six shown. */
+function WorthFixing({ repos }: { repos: Repo[] }) {
+  const all = useMemo(() => warnings(repos), [repos])
+  const counted = useMemo(() => repos.filter((r) => !r.fork && !r.archived).length, [repos])
+  const weight = (reasons: string[]) => reasons.reduce((n, r) => n + (r === 'No description' ? 3 : r === 'No README' ? 3 : r === 'No license' ? 2 : r === 'Not pushed in over a year' ? 3 : 1), 0)
+  const top = useMemo(
+    () => [...all].sort((a, b) => weight(b.reasons) - weight(a.reasons) || +new Date(b.repo.pushed_at) - +new Date(a.repo.pushed_at)).slice(0, 6),
+    [all],
+  )
+  const names = top.map((w) => w.repo.full_name).join(',')
+  const [readme, setReadme] = useState<Record<string, boolean>>({})
+  useEffect(() => {
+    if (!names) return
+    let off = false
+    names.split(',').forEach((full) => {
+      hasReadme(full, getToken())
+        .then((ok) => { if (!off) setReadme((m) => (m[full] === ok ? m : { ...m, [full]: ok })) })
+        .catch(() => {})
+    })
+    return () => { off = true }
+  }, [names])
+  const rows = top.map((w) => ({ ...w, reasons: readme[w.repo.full_name] === false ? [...w.reasons, 'No README'] : w.reasons }))
+  return (
+    <Card className="mt-6" title="Worth fixing" subtitle="What a visitor notices first, said in words. Forks and archived repositories are not counted. A missing description, README or license comes before a young repo with no stars yet."
+      action={<div className="text-right"><p className="text-3xl font-semibold tabular-nums">{all.length}</p><p className="text-xs text-slate-500 dark:text-slate-400">of {counted} repositories</p></div>}>
+      {all.length === 0 ? <p className="text-sm text-emerald-700 dark:text-emerald-300">Nothing to fix on this account.</p> : (
+        <>
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {rows.map((w) => (
+              <li key={w.repo.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 text-sm">
+                <a className="font-medium text-brand-700 hover:underline dark:text-brand-100" href={w.repo.html_url} target="_blank" rel="noreferrer">{w.repo.name}</a>
+                <span className="text-slate-500 dark:text-slate-400">{w.reasons.join(' · ')}</span>
+                <span className="ml-auto text-xs text-slate-500 dark:text-slate-400">{ago(w.repo.pushed_at)}</span>
+              </li>))}
+          </ul>
+          {all.length > rows.length && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">and {all.length - rows.length} more with at least one warning. Showing the {rows.length} with the most.</p>}
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">READMEs are checked for the {rows.length} listed here, one request each, so a large account stays inside GitHub's limit.</p>
+        </>
+      )}
+    </Card>
   )
 }
