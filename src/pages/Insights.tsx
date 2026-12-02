@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { PageHeader } from '../components/layout/PageHeader'
 import { FilterBar } from '../components/layout/FilterBar'
@@ -60,21 +60,20 @@ function WorthFixing({ repos }: { repos: Repo[] }) {
     () => [...all].sort((a, b) => weight(b.reasons) - weight(a.reasons) || +new Date(b.repo.pushed_at) - +new Date(a.repo.pushed_at)).slice(0, 6),
     [all],
   )
-  const names = top.map((w) => w.repo.full_name).join(',')
+  const names = top.map((w) => w.repo.full_name)
   const [readme, setReadme] = useState<Record<string, boolean>>({})
-  useEffect(() => {
-    if (!names) return
-    let off = false
-    names.split(',').forEach((full) => {
-      hasReadme(full, getToken())
-        .then((ok) => { if (!off) setReadme((m) => (m[full] === ok ? m : { ...m, [full]: ok })) })
-        .catch(() => {})
-    })
-    return () => { off = true }
-  }, [names])
+  const [checking, setChecking] = useState(false)
+  const check = async () => {
+    setChecking(true)
+    await Promise.all(names.map(async (full) => {
+      const ok = await hasReadme(full, getToken()).catch(() => true)
+      setReadme((m) => (m[full] === ok ? m : { ...m, [full]: ok }))
+    }))
+    setChecking(false)
+  }
   const rows = top.map((w) => ({ ...w, reasons: readme[w.repo.full_name] === false ? [...w.reasons, 'No README'] : w.reasons }))
   return (
-    <Card className="mt-6" title="Worth fixing" subtitle="What a visitor notices first, said in words. Forks and archived repositories are not counted. A missing description, README or license comes before a young repo with no stars yet."
+    <Card className="mt-6" title="Worth fixing" subtitle="What a visitor notices first, said in words. Forks and archived repositories are not counted."
       action={<div className="text-right"><p className="text-3xl font-semibold tabular-nums">{all.length}</p><p className="text-xs text-slate-500 dark:text-slate-400">of {counted} repositories</p></div>}>
       {all.length === 0 ? <p className="text-sm text-emerald-700 dark:text-emerald-300">Nothing to fix on this account.</p> : (
         <>
@@ -87,7 +86,10 @@ function WorthFixing({ repos }: { repos: Repo[] }) {
               </li>))}
           </ul>
           {all.length > rows.length && <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">and {all.length - rows.length} more with at least one warning. Showing the {rows.length} with the most.</p>}
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">READMEs are checked for the {rows.length} listed here, one request each, so a large account stays inside GitHub's limit.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+            <button onClick={check} disabled={checking} className="rounded-lg border border-slate-300 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">{checking ? 'Checking...' : `Check these ${rows.length} for READMEs`}</button>
+            <span>{Object.keys(readme).length ? 'Checked just now, one request each.' : 'GitHub does not say whether a repo has a README, so this costs one request each and only runs when you ask.'}</span>
+          </div>
         </>
       )}
     </Card>

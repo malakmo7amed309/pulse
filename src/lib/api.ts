@@ -70,30 +70,85 @@ const slimEv = (e: any): Ev => ({
   action: e.payload?.action, ref_type: e.payload?.ref_type, title: e.payload?.pull_request?.title ?? e.payload?.issue?.title ?? null,
 })
 
+const CACHE_KEY = 'pulsegh.cache.v1'
+const TTL = 15 * 60 * 1000
+const MAX_USERS = 6
+type Cached = { t: number; profile: Profile }
+
+function readCache(): Record<string, Cached> {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<string, Cached> } catch { return {} }
+}
+function writeCache(all: Record<string, Cached>) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(all)) } catch { /* storage full or blocked: caching is a bonus, not a requirement */ }
+}
+function fresh(key: string): Profile | null {
+  const hit = readCache()[key]
+  return hit && Date.now() - hit.t < TTL ? hit.profile : null
+}
+function stale(key: string): Profile | null {
+  const hit = readCache()[key]
+  return hit ? { ...hit.profile, source: 'sample' } : null
+}
+function remember(key: string, profile: Profile) {
+  const all = readCache()
+  all[key] = { t: Date.now(), profile }
+  const trimmed: Record<string, Cached> = {}
+  Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(0, MAX_USERS).forEach((k) => { trimmed[k] = all[k] })
+  writeCache(trimmed)
+}
+
+const inflight = new Map<string, Promise<Profile>>()
+
+/**
+ * Anonymous GitHub allows 60 requests an hour per IP, so one profile costs as little as
+ * 3 requests: the user, one page of repositories and one page of events. Further pages are
+ * only fetched when the page before it came back full. Repeat visits inside 15 minutes come
+ * from the browser cache, and two components asking for the same login share one request.
+ */
 export async function loadProfile(login: string, forceSample = false): Promise<Profile> {
   const key = login.toLowerCase()
   if (forceSample && samples[key]) return samples[key]
+  const hit = fresh(key)
+  if (hit) return hit
+  const running = inflight.get(key)
+  if (running) return running
+  const job = fetchProfile(login, key).finally(() => inflight.delete(key))
+  inflight.set(key, job)
+  return job
+}
+
+async function fetchProfile(login: string, key: string): Promise<Profile> {
   const token = getToken()
   try {
     const user = await gh<User>(`/users/${encodeURIComponent(login)}`, token)
-    const pages = Math.min(3, Math.ceil(user.public_repos / 100) || 1)
-    const [repoPages, eventPages] = await Promise.all([
-      Promise.all(Array.from({ length: pages }, (_, i) => gh<any[]>(`/users/${user.login}/repos?per_page=100&sort=pushed&page=${i + 1}`, token))),
-      Promise.all([1, 2, 3].map((p) => gh<any[]>(`/users/${user.login}/events/public?per_page=100&page=${p}`, token).catch(() => []))),
+    const repoPages = Math.min(3, Math.ceil(user.public_repos / 100) || 1)
+    const [repos, first] = await Promise.all([
+      Promise.all(Array.from({ length: repoPages }, (_, i) => gh<any[]>(`/users/${user.login}/repos?per_page=100&sort=pushed&page=${i + 1}`, token))),
+      gh<any[]>(`/users/${user.login}/events/public?per_page=100&page=1`, token).catch(() => [] as any[]),
     ])
+    const events = [...first]
+    if (first.length >= 100) {
+      const second = await gh<any[]>(`/users/${user.login}/events/public?per_page=100&page=2`, token).catch(() => [] as any[])
+      events.push(...second)
+      if (second.length >= 100) events.push(...await gh<any[]>(`/users/${user.login}/events/public?per_page=100&page=3`, token).catch(() => [] as any[]))
+    }
     const cal = token ? await calendar(user.login, token) : null
-    return {
+    const profile: Profile = {
       user: { ...user, bio: user.bio ?? null },
-      repos: repoPages.flat().map(slimRepo),
-      events: eventPages.flat().map(slimEv),
+      repos: repos.flat().map(slimRepo),
+      events: events.map(slimEv),
       calendar: cal?.days ?? null,
       calendarTotal: cal?.total ?? null,
       source: 'live',
       authed: !!token,
     }
+    remember(key, profile)
+    return profile
   } catch (e) {
-    if (e instanceof ApiError && (e.kind === 'ratelimit' || e.kind === 'network') && samples[key]) {
-      return { ...samples[key] }
+    if (e instanceof ApiError && (e.kind === 'ratelimit' || e.kind === 'network')) {
+      const old = stale(key)
+      if (old) return old
+      if (samples[key]) return { ...samples[key] }
     }
     throw e
   }

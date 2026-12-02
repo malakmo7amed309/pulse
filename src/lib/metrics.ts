@@ -104,7 +104,6 @@ export function warnings(repos: Repo[]): Warn[] {
     if (!repo.description) reasons.push('No description')
     if (!repo.license) reasons.push('No license')
     if (days > 365) reasons.push('Not pushed in over a year')
-    else if (repo.stargazers_count === 0 && days < 30) reasons.push('No stars yet, pushed recently')
     return { repo, reasons }
   }).filter((w) => w.reasons.length > 0)
 }
