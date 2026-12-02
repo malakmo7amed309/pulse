@@ -24,7 +24,7 @@ function Body() {
   return (
     <>
       {profile?.source === 'sample' && (
-        <div role="status" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200">
+        <div role="status" className="mb-6 rounded-xl border border-amber-300 print:hidden bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200">
           You are viewing a saved snapshot of this profile{sp.get('sample') === '1' ? '' : ' because GitHub is rate limiting anonymous requests'}. The numbers are real but not live.{' '}
           <Link className="font-medium underline" to={`/u/${login}`}>Load live data</Link>, or connect a token in Settings for a higher limit.
         </div>

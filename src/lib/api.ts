@@ -14,6 +14,9 @@ export const samples: Record<string, Profile> = {
   [u2.login.toLowerCase()]: { user: u2 as User, repos: r2 as Repo[], events: e2 as Ev[], calendar: null, calendarTotal: null, source: 'sample', authed: false },
 }
 
+/** The saved profile linked from the error states, so a visitor always has something to look at. */
+export const DEMO_LOGIN = 'gaearon'
+
 export const getToken = () => sessionStorage.getItem(TOKEN_KEY)
 export const setToken = (t: string) => sessionStorage.setItem(TOKEN_KEY, t)
 export const clearToken = () => sessionStorage.removeItem(TOKEN_KEY)
