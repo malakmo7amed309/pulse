@@ -111,15 +111,15 @@ export default function ReportPage() {
 
       <Panel className="report-sheet !bg-white !p-0 print:!border-0 print:!shadow-none">
         <div className="mx-auto max-w-[700px] bg-white px-8 py-8 text-slate-900 sm:px-10 sm:py-10 print:max-w-none print:px-0 print:py-0">
-          <header className="flex items-start justify-between gap-4">
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-center gap-4">
               <img src={p.user.avatar_url} alt="" width={64} height={64} className="h-16 w-16 rounded-full" />
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-2xl font-semibold tracking-tight">{p.user.name ?? p.user.login}</h1>
                 <p className="text-sm text-slate-500">@{p.user.login} · github.com/{p.user.login}</p>
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-left sm:text-right">
               <p className="text-sm font-semibold text-brand-700">Pulse for GitHub</p>
               <p className="text-xs text-slate-500">Profile report, {date}</p>
               {p.source === 'sample' && <p className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800">{badge}</p>}
@@ -172,10 +172,10 @@ export default function ReportPage() {
             {top.length === 0 ? <p className="mt-2 text-sm text-slate-500">No original repositories yet.</p> : (
               <ul className="mt-2 divide-y divide-slate-100">
                 {top.map((r) => (
-                  <li key={r.id} className="flex items-baseline gap-3 py-1.5 text-sm">
-                    <span className="shrink-0 whitespace-nowrap font-medium">{r.name}</span>
-                    <span className="min-w-0 truncate text-xs text-slate-500">{r.description ?? 'No description'}</span>
-                    <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-slate-500">{r.language ?? 'No language'} · {r.stargazers_count} stars · {ago(r.pushed_at)}</span>
+                  <li key={r.id} className="grid grid-cols-1 gap-y-0.5 py-1.5 text-sm sm:flex sm:items-baseline sm:gap-3">
+                    <span className="truncate font-medium sm:shrink-0 sm:whitespace-nowrap">{r.name}</span>
+                    <span className="text-xs text-slate-500 sm:order-3 sm:ml-auto sm:shrink-0 sm:whitespace-nowrap">{r.language ?? 'No language'} · {r.stargazers_count} stars · {ago(r.pushed_at)}</span>
+                    <span className="truncate text-xs text-slate-500 sm:order-2 sm:min-w-0 sm:flex-1">{r.description ?? 'No description'}</span>
                   </li>
                 ))}
               </ul>
