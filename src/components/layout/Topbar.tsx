@@ -3,7 +3,7 @@ import { MenuIcon, MoonIcon, SearchIcon, SunIcon } from '../ui/icons'
 import { useTheme } from '../../context/ThemeContext'
 import { useProfileState } from '../../context/ProfileContext'
 
-const NAMES: Record<string, string> = { repos: 'Repositories', activity: 'Activity', insights: 'Insights', card: 'Share card', settings: 'Settings' }
+const NAMES: Record<string, string> = { repos: 'Repositories', activity: 'Activity', insights: 'Insights', compare: 'Compare', card: 'Share card', settings: 'Settings' }
 
 export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
   const { theme, toggle } = useTheme()

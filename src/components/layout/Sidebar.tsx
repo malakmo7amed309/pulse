@@ -1,6 +1,6 @@
 import type { ComponentType, SVGProps } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { BulbIcon, CloseIcon, DashboardIcon, FolderIcon, ImageIcon, LogoIcon, RevenueIcon, SettingsIcon } from '../ui/icons'
+import { BulbIcon, CloseIcon, CompareIcon, DashboardIcon, FolderIcon, ImageIcon, LogoIcon, RevenueIcon, SettingsIcon } from '../ui/icons'
 import { useProfileState } from '../../context/ProfileContext'
 
 const NAV: { to: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
@@ -8,6 +8,7 @@ const NAV: { to: string; label: string; icon: ComponentType<SVGProps<SVGSVGEleme
   { to: 'repos', label: 'Repositories', icon: FolderIcon },
   { to: 'activity', label: 'Activity', icon: RevenueIcon },
   { to: 'insights', label: 'Insights', icon: BulbIcon },
+  { to: 'compare', label: 'Compare', icon: CompareIcon },
   { to: 'card', label: 'Share card', icon: ImageIcon },
   { to: 'settings', label: 'Settings', icon: SettingsIcon },
 ]

@@ -6,6 +6,10 @@ A GitHub activity dashboard. Type any public GitHub username and get their contr
 
 ![Pulse for GitHub overview](docs/screenshot.png)
 
+Compare mode, two real accounts side by side:
+
+![Pulse compare mode](docs/screenshot-compare.png)
+
 ## Features
 
 - Any public username, with two saved snapshots (gaearon and malakmo7amed309) so the demo opens instantly even when GitHub's limit is used up
@@ -14,6 +18,7 @@ A GitHub activity dashboard. Type any public GitHub username and get their contr
 - Repositories: search, sortable columns, a health score, a details drawer and CSV export
 - Activity: feed grouped by day, with event type chips
 - Insights: current and longest streak, busiest weekdays and hours, and a repository health checklist
+- Compare: two accounts side by side on the same date window (repos, stars, followers, longest streak, active days, language mix, top repo), with the stronger number marked per row and the range shared in the link
 - Share card: a 1200 x 630 PNG drawn in the browser in light or dark, with Download PNG
 - Light and dark mode, a command palette (Ctrl or Cmd + K), loading, empty and error states, and a layout that holds down to 360 px
 
@@ -33,6 +38,8 @@ npm run dev
 ```
 
 `npm run build` type-checks, then builds to `docs/`, which GitHub Pages serves from `main/docs`.
+
+The build writes into `docs/` without emptying it (`emptyOutDir: false` in `vite.config.ts`), so the screenshots this README uses survive a rebuild. If that setting is ever turned on, copy them back afterwards or the images above break.
 
 ## License
 

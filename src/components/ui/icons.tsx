@@ -75,4 +75,5 @@ export const ForkIcon = (p: P) => (<Icon {...p}><circle cx="6" cy="5" r="2" /><c
 export const ExternalIcon = (p: P) => (<Icon {...p}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></Icon>)
 export const FlameIcon = (p: P) => (<Icon {...p}><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z" /></Icon>)
 export const LinkIcon = (p: P) => (<Icon {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></Icon>)
+export const CompareIcon = (p: P) => (<Icon {...p}><rect x="3" y="4" width="7" height="16" rx="1.5" /><rect x="14" y="4" width="7" height="16" rx="1.5" /><path d="M12 4v16" /></Icon>)
 export const CheckIcon = (p: P) => (<Icon {...p}><path d="M5 12.5l4.5 4.5L19 7" /></Icon>)
